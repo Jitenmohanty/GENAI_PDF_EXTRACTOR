@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+python-dotenv
+langchain
+langchain-community
+langchain-openai
+langchain-google-genai
+chromadb
+pymongo
+python-multipart
+pypdf
+tqdm
+pydantic
+pydantic-settings
