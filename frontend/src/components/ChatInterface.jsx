@@ -78,9 +78,20 @@ const ChatInterface = ({ sessionId, onSessionCreated }) => {
         }
       }
     } catch (err) {
+      let friendlyMessage = `System Analysis Interrupted: ${err.message}`;
+
+      // Handle specific API errors gracefully
+      if (err.message?.includes('429') || err.message?.includes('quota')) {
+        friendlyMessage = "⚠️ AI Engine Quota Exceeded. You've reached the usage limit for the selected model. Please try switching to a different engine (like Gemini) or check your API billing details.";
+      } else if (err.message?.includes('404')) {
+        friendlyMessage = "⚠️ Neural Engine Configuration Error. The selected AI model could not be found. Please notify the administrator or try a different engine.";
+      } else if (err.message?.includes('timeout') || err.message?.includes('Network Error')) {
+        friendlyMessage = "⚠️ Connectivity Disruption. The neural link timed out. Please check your internet connection and try again.";
+      }
+
       const errorMessage = {
         role: 'assistant',
-        content: `Critical System Error: ${err.message}`,
+        content: friendlyMessage,
         created_at: new Date().toISOString(),
         isError: true,
       };
