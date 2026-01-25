@@ -2,8 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { Send, Loader2, FileText, Sparkles, Brain, Clock, ShieldCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import { sendChatQuery } from '../services/chatService';
+import { getDocuments } from '../services/documentService';
 import Badge from './ui/Badge';
 import { clsx } from 'clsx';
+import { X } from 'lucide-react';
 
 const ChatInterface = ({ sessionId, onSessionCreated }) => {
   const [messages, setMessages] = useState([]);
@@ -11,6 +13,9 @@ const ChatInterface = ({ sessionId, onSessionCreated }) => {
   const [loading, setLoading] = useState(false);
   const [llmPreference, setLlmPreference] = useState('auto');
   const [currentSessionId, setCurrentSessionId] = useState(sessionId);
+  const [documents, setDocuments] = useState([]);
+  const [selectedDocIds, setSelectedDocIds] = useState([]);
+  const [isDocSelectorOpen, setIsDocSelectorOpen] = useState(false);
   const messagesEndRef = useRef(null);
 
   const scrollToBottom = () => {
@@ -20,6 +25,18 @@ const ChatInterface = ({ sessionId, onSessionCreated }) => {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  useEffect(() => {
+    const fetchDocs = async () => {
+      try {
+        const data = await getDocuments();
+        setDocuments(data.documents || []);
+      } catch (err) {
+        console.error('Failed to fetch documents for selection', err);
+      }
+    };
+    fetchDocs();
+  }, []);
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
@@ -41,6 +58,7 @@ const ChatInterface = ({ sessionId, onSessionCreated }) => {
         userId: 'default_user',
         llm: llmPreference,
         sessionId: currentSessionId,
+        documentIds: selectedDocIds.length > 0 ? selectedDocIds : null,
       });
 
       const assistantMessage = {
@@ -98,6 +116,82 @@ const ChatInterface = ({ sessionId, onSessionCreated }) => {
             </button>
           ))}
         </div>
+      </div>
+
+      {/* Document Selector */}
+      <div className="bg-slate-900/40 border border-white/5 rounded-2xl p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-500">
+            <FileText className="w-4 h-4" />
+            <span>Search Sources:</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setSelectedDocIds([])}
+              className={clsx(
+                'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all',
+                selectedDocIds.length === 0
+                  ? 'bg-indigo-500/20 text-indigo-400 ring-1 ring-indigo-500/30'
+                  : 'text-slate-500 hover:text-slate-300'
+              )}
+            >
+              All Files
+            </button>
+            {documents.slice(0, 3).map(doc => (
+              <button
+                key={doc._id}
+                onClick={() => {
+                  setSelectedDocIds(prev => 
+                    prev.includes(doc._id) 
+                      ? prev.filter(id => id !== doc._id)
+                      : [...prev, doc._id]
+                  )
+                }}
+                className={clsx(
+                  'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all max-w-[120px] truncate',
+                  selectedDocIds.includes(doc._id)
+                    ? 'bg-brand-500/20 text-brand-400 ring-1 ring-brand-500/30'
+                    : 'bg-slate-800/50 text-slate-500 hover:text-slate-300'
+                )}
+              >
+                {doc.filename}
+              </button>
+            ))}
+            {documents.length > 3 && (
+              <button 
+                onClick={() => setIsDocSelectorOpen(!isDocSelectorOpen)}
+                className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-slate-300 flex items-center gap-1"
+              >
+                {isDocSelectorOpen ? 'Less' : `+${documents.length - 3} More`}
+              </button>
+            )}
+          </div>
+        </div>
+        
+        {isDocSelectorOpen && (
+          <div className="mt-4 pt-4 border-t border-white/5 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+            {documents.slice(3).map(doc => (
+              <button
+                key={doc._id}
+                onClick={() => {
+                  setSelectedDocIds(prev => 
+                    prev.includes(doc._id) 
+                      ? prev.filter(id => id !== doc._id)
+                      : [...prev, doc._id]
+                  )
+                }}
+                className={clsx(
+                  'px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all text-left truncate',
+                  selectedDocIds.includes(doc._id)
+                    ? 'bg-brand-500/20 text-brand-400 ring-1 ring-brand-500/30'
+                    : 'bg-slate-800/50 text-slate-500 hover:text-slate-300'
+                )}
+              >
+                {doc.filename}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Main Chat Area */}

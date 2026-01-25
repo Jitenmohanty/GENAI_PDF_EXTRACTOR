@@ -6,13 +6,14 @@ import api from './api';
  * @returns {Promise} Chat response
  */
 export const sendChatQuery = async (queryData) => {
-  const { question, userId = 'default_user', llm = 'auto', sessionId = null } = queryData;
+  const { question, userId = 'default_user', llm = 'auto', sessionId = null, documentIds = null } = queryData;
 
   const response = await api.post('/chat/query', {
     question,
     user_id: userId,
     llm,
     session_id: sessionId,
+    document_ids: documentIds,
   });
 
   return response.data;

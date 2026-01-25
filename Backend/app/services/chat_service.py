@@ -25,7 +25,8 @@ class ChatService:
         question: str,
         user_id: str,
         llm_preference: str = "auto",
-        session_id: Optional[str] = None
+        session_id: Optional[str] = None,
+        document_ids: Optional[List[str]] = None
     ) -> ChatQueryResponse:
         """Process a chat query using RAG"""
         
@@ -33,10 +34,19 @@ class ChatService:
         if not session_id:
             session_id = await self._create_session(user_id, question)
         
+        # Prepare filter for vector search
+        filter_dict = None
+        if document_ids and len(document_ids) > 0:
+            if len(document_ids) == 1:
+                filter_dict = {"document_id": document_ids[0]}
+            else:
+                filter_dict = {"document_id": {"$in": document_ids}}
+        
         # Search for relevant chunks
         search_results = await self.vector_service.similarity_search(
             query=question,
-            k=5
+            k=5,
+            filter_dict=filter_dict
         )
         
         # Generate answer

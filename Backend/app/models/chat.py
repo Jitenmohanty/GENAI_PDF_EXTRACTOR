@@ -8,6 +8,7 @@ class ChatQueryRequest(BaseModel):
     user_id: str = "default_user"
     llm: Literal["auto", "gemini", "openai"] = "auto"
     session_id: Optional[str] = None
+    document_ids: Optional[List[str]] = None
 
 class SourceReference(BaseModel):
     document_id: str

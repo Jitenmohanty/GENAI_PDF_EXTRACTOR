@@ -27,7 +27,8 @@ async def query(request: ChatQueryRequest):
             question=request.question,
             user_id=request.user_id,
             llm_preference=request.llm,
-            session_id=request.session_id
+            session_id=request.session_id,
+            document_ids=request.document_ids
         )
         
         return response

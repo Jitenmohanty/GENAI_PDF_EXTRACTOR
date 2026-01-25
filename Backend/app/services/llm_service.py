@@ -24,7 +24,7 @@ class LLMService:
         
         if settings.GOOGLE_API_KEY:
             self.gemini_llm = ChatGoogleGenerativeAI(
-                model="gemini-pro",
+                model="gemini-2.5-flash",
                 temperature=settings.TEMPERATURE,
                 google_api_key=settings.GOOGLE_API_KEY
             )
@@ -102,6 +102,6 @@ Answer (be concise and cite sources when possible):"""
         
         prompt = f"Generate a short 3-5 word title for this question: {question}"
         
-        response = await llm.apredict(prompt)
+        response = await llm.ainvoke(prompt)
         
-        return response.strip().replace('"', '')
+        return response.content.strip().replace('"', '')
