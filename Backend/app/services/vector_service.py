@@ -1,7 +1,6 @@
 import chromadb
 from langchain_community.vectorstores import Chroma
-from langchain_openai import OpenAIEmbeddings
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_core.documents import Document
 from typing import List, Dict, Any
 from app.config.settings import settings
@@ -16,7 +15,7 @@ class VectorService:
         self._initialize()
     
     def _initialize(self):
-        """Initialize ChromaDB client and collection"""
+        """Initialize ChromaDB client and local embeddings"""
         try:
             # Initialize ChromaDB client
             self.client = chromadb.HttpClient(
@@ -27,18 +26,13 @@ class VectorService:
                 database=settings.CHROMA_DATABASE
             )
             
-            # Initialize embeddings (prefer OpenAI, fallback to Gemini)
-            if settings.OPENAI_API_KEY:
-                self.embeddings = OpenAIEmbeddings(
-                    openai_api_key=settings.OPENAI_API_KEY
-                )
-            elif settings.GOOGLE_API_KEY:
-                self.embeddings = GoogleGenerativeAIEmbeddings(
-                    model="models/embedding-001",
-                    google_api_key=settings.GOOGLE_API_KEY
-                )
-            else:
-                raise ValueError("No embedding API key configured")
+            # Initialize local embeddings (Free & Offline)
+            print("⏳ Initializing local HuggingFace embeddings (all-MiniLM-L6-v2)...")
+            self.embeddings = HuggingFaceEmbeddings(
+                model_name="all-MiniLM-L6-v2",
+                model_kwargs={'device': 'cpu'}
+            )
+            print("✅ Local embeddings initialized")
             
             # Get or create collection
             self.collection = self.client.get_or_create_collection(
